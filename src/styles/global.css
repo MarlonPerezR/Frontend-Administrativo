@@ -1,0 +1,74 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo+Narrow:ital,wght@0,400..700;1,400..700&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap');
+
+@import "tailwindcss";
+
+@theme {
+  /* Rojo intenso - Primary */
+  --color-primary: #af101a;
+  --color-primary-hover: #900d14;
+  --color-primary-light: #fdf2f2;
+  
+  /* Naranja - Secondary */
+  --color-secondary: #ff8f00;
+  --color-secondary-hover: #e07e00;
+  --color-secondary-light: #fffbeb;
+  
+  /* Teal - Tertiary */
+  --color-tertiary: #00799c;
+  --color-tertiary-hover: #00607d;
+  --color-tertiary-light: #f0fdfa;
+
+  /* Mapear escalas de color por defecto de Tailwind para conversión instantánea de UI */
+  --color-blue-50: #fdf2f2;
+  --color-blue-100: #fee2e2;
+  --color-blue-500: #ef4444;
+  --color-blue-600: #af101a;
+  --color-blue-700: #900d14;
+  --color-blue-800: #7f1d1d;
+  
+  /* Mapeo de Naranja / Advertencias / Acciones secundarias */
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-500: #ff8f00;
+  --color-amber-600: #e07e00;
+  --color-amber-700: #b26300;
+
+  /* Mapeo de Confirmaciones / Éxitos (Teal) */
+  --color-green-50: #f0fdfa;
+  --color-green-100: #ccfbf1;
+  --color-green-500: #00799c;
+  --color-green-600: #00607d;
+  --color-green-700: #004d64;
+
+  /* Tipografías */
+  --font-sans: "Work Sans", sans-serif;
+  --font-display: "Archivo Narrow", sans-serif;
+}
+
+body {
+  background-color: #f4faff !important; /* Background general azul muy claro */
+  color: #0f172a;
+  font-family: var(--font-sans);
+}
+
+/* Aplicar la tipografía Archivo Narrow Bold a los Headlines */
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display) !important;
+  font-weight: 700 !important;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f4faff; 
+}
+::-webkit-scrollbar-thumb {
+  background: #af101a33; 
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #af101a66; 
+}
