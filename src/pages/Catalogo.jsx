@@ -4,14 +4,11 @@ import { obtenerInventario, crearItemInventario, actualizarItemInventario, elimi
 import { Search, Plus, Edit3, Trash2, CheckCircle, XCircle, Grid, ShoppingBag, DollarSign, Eye, AlertCircle, X, Check, RefreshCw } from 'lucide-react';
 import { usarAlerta } from '../context/ContextoAlerta';
 
-// Función inteligente de mapeo de Imágenes de Alta Calidad y Categorías según SKU / Nombre
-// Esto permite dotar al frontend de una estética Premium y moderna sin alterar la estructura física de la base de datos
 const obtenerImagenYCategoria = (nombre = '', sku = '') => {
   const normNombre = nombre.toLowerCase();
   const normSku = sku.toUpperCase();
   
   let categoria = 'General';
-  // Imagen por defecto: Góndola de supermercado elegante
   let imagen = 'https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&q=80&w=400'; 
   
   if (normSku.startsWith('BEB') || normNombre.includes('coca') || normNombre.includes('gaseosa') || normNombre.includes('jugo') || normNombre.includes('quatro') || normNombre.includes('bebida')) {
