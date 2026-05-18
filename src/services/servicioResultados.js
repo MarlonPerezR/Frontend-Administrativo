@@ -187,3 +187,137 @@ export const obtenerSesionesIA = async () => {
   }));
   return new Promise(resolve => setTimeout(() => resolve({ data: simuladas }), 300));
 };
+
+export const eliminarSesion = async (sesionId) => {
+  if (usarReal) {
+    try {
+      // 1. Eliminar de sesion_productos
+      await supabase.from('sesion_productos').delete().eq('sesion_id', sesionId);
+      // 2. Eliminar de imagenes_sesion
+      await supabase.from('imagenes_sesion').delete().eq('sesion_id', sesionId);
+      // 3. Eliminar de facturas
+      await supabase.from('facturas').delete().eq('sesion_id', sesionId);
+      // 4. Eliminar de sesiones
+      const { error } = await supabase.from('sesiones').delete().eq('id', sesionId);
+      
+      if (error) throw error;
+      return { success: true };
+    } catch (e) {
+      console.error("Error al eliminar sesión de Supabase:", e);
+      throw e;
+    }
+  }
+
+  // Simulación local:
+  mockSesiones = mockSesiones.filter(s => {
+    const valorId = s.sesion_id || s.session_id;
+    return valorId !== sesionId;
+  });
+  return { success: true };
+};
+
+export const actualizarProductosSesion = async (sesionId, productosModificados) => {
+  if (usarReal) {
+    try {
+      for (const prod of productosModificados) {
+        // Intentar actualizar la fila física existente
+        const { data, error } = await supabase
+          .from('sesion_productos')
+          .update({
+            nombre_detectado: prod.nombre_detectado,
+            cantidad: prod.cantidad,
+            precio_unitario: prod.precio_unitario,
+            subtotal: prod.cantidad * prod.precio_unitario,
+            confianza: 'alta' // Eleva a ALTA
+          })
+          .eq('sesion_id', sesionId)
+          .eq('producto_id', prod.producto_id)
+          .select();
+
+        if (error) throw error;
+
+        // Si la fila no existía físicamente en la base de datos (data es vacío o nulo),
+        // significa que era una fila simulada en memoria. La insertamos físicamente ahora.
+        if (!data || data.length === 0) {
+          const { error: insertError } = await supabase
+            .from('sesion_productos')
+            .insert({
+              sesion_id: sesionId,
+              producto_id: prod.producto_id,
+              nombre_detectado: prod.nombre_detectado,
+              cantidad: prod.cantidad,
+              precio_unitario: prod.precio_unitario,
+              iva: prod.iva || 0.19,
+              subtotal: prod.cantidad * prod.precio_unitario,
+              confianza: 'alta',
+              advertencia: prod.advertencia || null
+            });
+
+          if (insertError) throw insertError;
+        }
+      }
+      return { success: true };
+    } catch (e) {
+      console.error("Error al actualizar productos de sesión en Supabase:", e);
+      throw e;
+    }
+  }
+
+  // Simulación local:
+  mockSesiones = mockSesiones.map(s => {
+    const valorId = s.sesion_id || s.session_id;
+    if (valorId === sesionId) {
+      return {
+        ...s,
+        productos: s.productos.map(p => {
+          const modificado = productosModificados.find(m => m.producto_id === p.producto_id);
+          if (modificado) {
+            return {
+              ...p,
+              nombre_detectado: modificado.nombre_detectado,
+              cantidad: modificado.cantidad,
+              precio_unitario: modificado.precio_unitario,
+              subtotal: modificado.cantidad * modificado.precio_unitario,
+              confianza: 'alta'
+            };
+          }
+          return p;
+        })
+      };
+    }
+    return s;
+  });
+  return { success: true };
+};
+
+export const reprocesarProductoDeSesion = async (sesionId, productoId) => {
+  if (usarReal) {
+    try {
+      // Eliminar el producto de sesion_productos
+      const { error } = await supabase
+        .from('sesion_productos')
+        .delete()
+        .eq('sesion_id', sesionId)
+        .eq('producto_id', productoId);
+
+      if (error) throw error;
+      return { success: true };
+    } catch (e) {
+      console.error("Error al reprocesar/eliminar producto de la sesión en Supabase:", e);
+      throw e;
+    }
+  }
+
+  // Simulación local:
+  mockSesiones = mockSesiones.map(s => {
+    const valorId = s.sesion_id || s.session_id;
+    if (valorId === sesionId) {
+      return {
+        ...s,
+        productos: s.productos.filter(p => p.producto_id !== productoId)
+      };
+    }
+    return s;
+  });
+  return { success: true };
+};
