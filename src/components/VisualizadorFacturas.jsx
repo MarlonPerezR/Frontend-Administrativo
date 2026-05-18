@@ -25,8 +25,8 @@ const VisualizadorFacturas = ({ resultado }) => {
               <td className="py-3 px-4 text-center">
                 <span className="inline-block bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-xs font-bold">{prod.cantidad}</span>
               </td>
-              <td className="py-3 px-4 text-right text-slate-600">${prod.precioUnitario.toFixed(2)}</td>
-              <td className="py-3 px-4 text-right font-semibold text-slate-800">${prod.subtotal.toFixed(2)}</td>
+              <td className="py-3 px-4 text-right text-slate-600">${Math.round(prod.precioUnitario).toLocaleString('es-CO')}</td>
+              <td className="py-3 px-4 text-right font-semibold text-slate-800">${Math.round(prod.subtotal).toLocaleString('es-CO')}</td>
             </tr>
           ))}
         </tbody>
@@ -34,7 +34,7 @@ const VisualizadorFacturas = ({ resultado }) => {
           <tr>
             <td colSpan="3" className="py-4 px-4 text-right font-bold text-slate-700">TOTAL CALCULADO:</td>
             <td className="py-4 px-4 text-right font-black text-blue-700 text-lg flex items-center justify-end">
-              <DollarSign className="w-5 h-5" />{resultado.totalCalculado.toFixed(2)}
+              <DollarSign className="w-5 h-5" />{Math.round(resultado.totalCalculado).toLocaleString('es-CO')}
             </td>
           </tr>
         </tfoot>

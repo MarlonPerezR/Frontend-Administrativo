@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import Layout from '../components/Layout';
 import Login from '../pages/Login';
 import PanelPrincipal from '../pages/PanelPrincipal';
+import Catalogo from '../pages/Catalogo';
 import Inventario from '../pages/Inventario';
 import Resultados from '../pages/Resultados';
 import Facturas from '../pages/Facturas';
@@ -23,8 +24,12 @@ const RutasApp = () => {
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Layout />}>
         <Route index element={<PanelPrincipal />} />
+        <Route path="catalogo" element={
+          <RutasProtegidas rolesPermitidos={['Administrador', 'Supervisor']}>
+            <Catalogo />
+          </RutasProtegidas>
+        } />
         <Route path="inventario" element={
-
           <RutasProtegidas rolesPermitidos={['Administrador', 'Supervisor']}>
             <Inventario />
           </RutasProtegidas>

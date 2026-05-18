@@ -308,7 +308,7 @@ const Facturas = () => {
                         >
                           <td className="p-4 font-mono font-bold text-slate-800">{factura.numero_factura}</td>
                           <td className="p-4 text-xs text-slate-500">{new Date(factura.created_at).toLocaleString()}</td>
-                          <td className="p-4 font-bold text-blue-600">${factura.total.toFixed(2)}</td>
+                          <td className="p-4 font-bold text-blue-600">${Math.round(factura.total).toLocaleString('es-CO')}</td>
                           <td className="p-4">
                             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-green-100 text-green-700">
                               {factura.estado}
@@ -363,7 +363,7 @@ const Facturas = () => {
                             {sesion.productos.length} productos
                           </td>
                           <td className="p-4 font-bold text-amber-600">
-                            ${sesion.factura.total.toFixed(2)}
+                            ${Math.round(sesion.factura.total).toLocaleString('es-CO')}
                           </td>
                           <td className="p-4 text-right">
                             <button 
@@ -426,10 +426,10 @@ const Facturas = () => {
                           <div>
                             <p className="font-semibold text-slate-800">{det.nombre}</p>
                             <p className="text-xs text-slate-500">
-                              {det.cantidad} x ${det.precio_unitario.toFixed(2)} (IVA {(det.iva * 100)}%)
+                              {det.cantidad} x ${Math.round(det.precio_unitario).toLocaleString('es-CO')} (IVA {(det.iva * 100)}%)
                             </p>
                           </div>
-                          <span className="font-bold text-slate-800">${det.subtotal.toFixed(2)}</span>
+                          <span className="font-bold text-slate-800">${Math.round(det.subtotal).toLocaleString('es-CO')}</span>
                         </div>
                       ))}
                     </div>
@@ -439,15 +439,15 @@ const Facturas = () => {
                   <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 space-y-2 text-right">
                     <div className="flex justify-between text-xs text-slate-500">
                       <span>Subtotal Neto</span>
-                      <span className="font-semibold text-slate-800">${facturaSeleccionada.subtotal.toFixed(2)}</span>
+                      <span className="font-semibold text-slate-800">${Math.round(facturaSeleccionada.subtotal).toLocaleString('es-CO')}</span>
                     </div>
                     <div className="flex justify-between text-xs text-slate-500">
                       <span>IVA Total</span>
-                      <span className="font-semibold text-slate-800">${facturaSeleccionada.iva_total.toFixed(2)}</span>
+                      <span className="font-semibold text-slate-800">${Math.round(facturaSeleccionada.iva_total).toLocaleString('es-CO')}</span>
                     </div>
                     <div className="flex justify-between text-sm pt-2 border-t border-slate-200 text-slate-800">
                       <span className="font-bold">Total Factura</span>
-                      <span className="font-extrabold text-blue-600 text-base">${facturaSeleccionada.total.toFixed(2)}</span>
+                      <span className="font-extrabold text-blue-600 text-base">${Math.round(facturaSeleccionada.total).toLocaleString('es-CO')}</span>
                     </div>
                   </div>
 

@@ -1,13 +1,23 @@
 import { useState, useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { obtenerInventario, crearItemInventario, actualizarItemInventario, eliminarItemInventario } from '../services/servicioInventario';
 import { Search, AlertTriangle, Edit2, Trash2, CheckCircle, XCircle, Plus, Save, X, ClipboardList } from 'lucide-react';
 import { usarAlerta } from '../context/ContextoAlerta';
 
 const Inventario = () => {
   const { mostrarAlerta } = usarAlerta();
+  const location = useLocation();
   const [inventario, setInventario] = useState([]);
   const [busqueda, setBusqueda] = useState('');
   const [cargando, setCargando] = useState(true);
+
+  // Auto-filtrar por SKU si venimos redireccionados desde el Catálogo
+  useEffect(() => {
+    if (location.state?.buscarSku) {
+      setBusqueda(location.state.buscarSku);
+      window.history.replaceState({}, document.title);
+    }
+  }, [location.state]);
 
   // Estados para Formulario/Modal
   const [mostrarForm, setMostrarForm] = useState(false);
@@ -377,7 +387,7 @@ const Inventario = () => {
                       <tr key={item.id} className={`hover:bg-slate-50 transition-colors ${esBajoStock ? 'bg-red-50/25' : ''}`}>
                         <td className="p-4 font-mono text-xs text-slate-600">{item.sku}</td>
                         <td className="p-4 font-semibold text-slate-800">{item.nombre}</td>
-                        <td className="p-4 font-semibold text-slate-800">${item.precio_unitario.toFixed(2)}</td>
+                        <td className="p-4 font-semibold text-slate-800">${Math.round(item.precio_unitario).toLocaleString('es-CO')}</td>
                         <td className="p-4 text-slate-600">{(item.iva * 100)}%</td>
                         <td className="p-4 font-bold">
                           <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${esBajoStock ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-700'}`}>

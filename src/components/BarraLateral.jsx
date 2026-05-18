@@ -1,5 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
-import { LayoutDashboard, FileText, ClipboardList, Receipt, Users } from 'lucide-react';
+import { LayoutDashboard, FileText, ClipboardList, Receipt, Users, BookOpen } from 'lucide-react';
 import { useAuth } from '../context/ContextoAuth';
 
 const BarraLateral = () => {
@@ -9,6 +9,9 @@ const BarraLateral = () => {
   const menuItems = [
     { path: '/', label: 'Dashboard', icon: LayoutDashboard },
     { path: '/resultados', label: 'Sesiones IA', icon: FileText },
+    ...(usuario?.rol === 'Administrador' || usuario?.rol === 'Supervisor' ? [
+      { path: '/catalogo', label: 'Catálogo', icon: BookOpen }
+    ] : []),
     { path: '/inventario', label: 'Inventario', icon: ClipboardList },
     { path: '/facturas', label: 'Facturas', icon: Receipt },
     ...(usuario?.rol === 'Administrador' ? [{ path: '/usuarios', label: 'Usuarios', icon: Users }] : [])
