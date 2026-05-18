@@ -44,11 +44,7 @@ const SkeletonLista = () => (
 
 const PanelPrincipal = () => {
   const [cargando, setCargando] = useState(true);
-  const [saludServidores, setSaludServidores] = useState({
-    linux: 'VERIFICANDO',
-    windows: 'VERIFICANDO',
-    nginx: 'VERIFICANDO'
-  });
+  const [saludNginx, setSaludNginx] = useState('VERIFICANDO');
 
   const [metricas, setMetricas] = useState({
     totalProductos: 0,
@@ -62,45 +58,27 @@ const PanelPrincipal = () => {
   });
 
   const verificarRed = async () => {
-    const IP_LINUX = `http://${import.meta.env.VITE_BACKEND_LINUX_HOST || '192.168.40.94'}:${import.meta.env.VITE_BACKEND_PORT || '8001'}/health`;
-    const IP_WINDOWS = `http://${import.meta.env.VITE_BACKEND_WINDOWS_HOST || '192.168.40.58'}:${import.meta.env.VITE_BACKEND_PORT || '8001'}/health`;
-    const URL_API = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}`;
+    const URL_API = import.meta.env.VITE_API_URL || 'http://localhost:8080/health';
 
-    // 1. Verificar Nginx
+    // Verificar únicamente el estado del Balanceador de Carga Nginx
     try {
       const ctrl = new AbortController();
       const id = setTimeout(() => ctrl.abort(), 2000);
-      await fetch(URL_API, { method: 'GET', signal: ctrl.signal });
+      const res = await fetch(URL_API, { method: 'GET', signal: ctrl.signal });
       clearTimeout(id);
-      setSaludServidores(prev => ({ ...prev, nginx: 'ONLINE' }));
-    } catch (e) {
-      if (e.name !== 'AbortError' && !e.message.includes('Failed to fetch')) {
-        setSaludServidores(prev => ({ ...prev, nginx: 'ONLINE' }));
+      
+      if (res.ok) {
+        setSaludNginx('ONLINE');
       } else {
-        setSaludServidores(prev => ({ ...prev, nginx: 'OFFLINE' }));
+        setSaludNginx('OFFLINE');
       }
-    }
-
-    // 2. Verificar Linux
-    try {
-      const ctrl = new AbortController();
-      const id = setTimeout(() => ctrl.abort(), 2000);
-      const res = await fetch(IP_LINUX, { method: 'GET', signal: ctrl.signal });
-      clearTimeout(id);
-      setSaludServidores(prev => ({ ...prev, linux: res.ok ? 'ONLINE' : 'OFFLINE' }));
     } catch (e) {
-      setSaludServidores(prev => ({ ...prev, linux: 'OFFLINE' }));
-    }
-
-    // 3. Verificar Windows
-    try {
-      const ctrl = new AbortController();
-      const id = setTimeout(() => ctrl.abort(), 2000);
-      const res = await fetch(IP_WINDOWS, { method: 'GET', signal: ctrl.signal });
-      clearTimeout(id);
-      setSaludServidores(prev => ({ ...prev, windows: res.ok ? 'ONLINE' : 'OFFLINE' }));
-    } catch (e) {
-      setSaludServidores(prev => ({ ...prev, windows: 'OFFLINE' }));
+      // Capturar si respondió o si dio error CORS (que implica que el servidor está arriba)
+      if (e.name !== 'AbortError' && !e.message.includes('Failed to fetch')) {
+        setSaludNginx('ONLINE');
+      } else {
+        setSaludNginx('OFFLINE');
+      }
     }
   };
 
@@ -273,54 +251,41 @@ const PanelPrincipal = () => {
         </div>
       )}
 
-      {/* Monitoreo en Tiempo Real del Failover de Servidores */}
+      {/* Monitoreo en Tiempo Real del Balanceador de Carga Nginx */}
       <div className="bg-white p-6 rounded-xl border border-slate-100 shadow-sm space-y-4 mt-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-2 border-b border-slate-50">
           <div className="flex items-center space-x-2">
-            <Server className="w-5 h-5 text-blue-600 animate-pulse" />
-            <h2 className="text-lg font-bold text-slate-800">Estado de Servidores y Tolerancia a Fallos</h2>
+            <Cpu className="w-5 h-5 text-blue-600 animate-pulse" />
+            <h2 className="text-lg font-bold text-slate-800">Estado del Balanceador de Carga (Failover)</h2>
           </div>
           <span className="text-[10px] bg-slate-100 text-slate-500 font-bold px-2 py-0.5 rounded-full font-mono">
-            IPs Balanceadas por Nginx
+            Capa de Red Nginx
           </span>
         </div>
 
-        {/* Mensaje Dinámico del Algoritmo de Failover */}
+        {/* Mensaje Dinámico del Balanceador */}
         <div className={`p-4 rounded-xl flex items-start space-x-3 text-sm transition-all duration-300 border ${
-          saludServidores.linux === 'ONLINE' && saludServidores.windows === 'ONLINE'
+          saludNginx === 'ONLINE'
             ? 'bg-emerald-50 text-emerald-800 border-emerald-100'
-            : saludServidores.linux === 'OFFLINE' && saludServidores.windows === 'ONLINE'
-            ? 'bg-amber-50 text-amber-800 border-amber-100 animate-pulse'
-            : saludServidores.linux === 'ONLINE' && saludServidores.windows === 'OFFLINE'
-            ? 'bg-blue-50 text-blue-800 border-blue-100'
             : 'bg-red-50 text-red-800 border-red-100'
         }`}>
           <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">Algoritmo de Failover Nginx:</p>
+            <p className="font-bold">Algoritmo de Failover Centralizado:</p>
             <p className="text-xs mt-0.5 opacity-90 leading-relaxed">
-              {saludServidores.linux === 'ONLINE' && saludServidores.windows === 'ONLINE' && (
-                "Alta Disponibilidad Activa: Servidor Principal (Linux) y de Respaldo (Windows) están en línea. Nginx balanceará óptimamente las peticiones de IA."
-              )}
-              {saludServidores.linux === 'OFFLINE' && saludServidores.windows === 'ONLINE' && (
-                "⚠️ ¡FAILOVER ACTIVO! Servidor Principal (Linux) fuera de línea. Nginx redirigiendo todo el procesamiento al Servidor de Respaldo (Windows) automáticamente."
-              )}
-              {saludServidores.linux === 'ONLINE' && saludServidores.windows === 'OFFLINE' && (
-                "Operando en Servidor Principal: Procesando IA en Linux. Se recomienda encender el Servidor de Respaldo (Windows) para garantizar redundancia."
-              )}
-              {saludServidores.linux === 'OFFLINE' && saludServidores.windows === 'OFFLINE' && (
-                "🚨 ¡ALERTA CRÍTICA! Todos los nodos de procesamiento están apagados. El reconocimiento visual de Gemini AI no está disponible."
-              )}
-              {(saludServidores.linux === 'VERIFICANDO' || saludServidores.windows === 'VERIFICANDO') && (
-                "Estableciendo conexión y pings de salud con los servidores del clúster..."
+              {saludNginx === 'ONLINE' ? (
+                "El Balanceador de Carga Nginx está ONLINE y respondiendo correctamente. La conmutación por error (failover) y la orquestación del procesamiento de imágenes con Gemini AI se gestionan de manera centralizada en la capa de red del proxy inverso."
+              ) : saludNginx === 'OFFLINE' ? (
+                "🚨 ¡ALERTA CRÍTICA! El Balanceador de Carga Nginx está OFFLINE o no responde. La puerta de enlace central de procesamiento y tolerancia a fallos está completamente inactiva."
+              ) : (
+                "Verificando disponibilidad de la pasarela central..."
               )}
             </p>
           </div>
         </div>
 
-        {/* Tarjetas individuales de Servidores */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Nodo Nginx */}
+        {/* Tarjeta única del Balanceador */}
+        <div className="max-w-md">
           <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex justify-between items-center group hover:bg-slate-100/50 transition-all">
             <div className="flex items-center space-x-3">
               <div className="p-2.5 bg-blue-50 rounded-lg text-blue-600 animate-pulse">
@@ -329,61 +294,21 @@ const PanelPrincipal = () => {
               <div>
                 <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">BALANCEADOR DE CARGA</p>
                 <p className="text-sm font-bold text-slate-800">Nginx Reverse Proxy</p>
-                <p className="text-[10px] text-slate-500 font-mono">Port: {import.meta.env.VITE_NGINX_EXTERNAL_PORT || '8080'}</p>
+                <p className="text-[10px] text-slate-500 font-mono">Puerto Externo: {import.meta.env.VITE_NGINX_EXTERNAL_PORT || '8080'}</p>
               </div>
             </div>
             <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${
-              saludServidores.nginx === 'ONLINE' ? 'bg-green-50 text-green-700 border border-green-200' :
-              saludServidores.nginx === 'OFFLINE' ? 'bg-red-50 text-red-700 border border-red-200 animate-pulse' : 'bg-slate-150 text-slate-500'
+              saludNginx === 'ONLINE' ? 'bg-green-50 text-green-700 border border-green-200' :
+              saludNginx === 'OFFLINE' ? 'bg-red-50 text-red-700 border border-red-200 animate-pulse' : 'bg-slate-150 text-slate-500'
             }`}>
-              {saludServidores.nginx}
-            </span>
-          </div>
-
-          {/* Nodo Linux */}
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex justify-between items-center group hover:bg-slate-100/50 transition-all">
-            <div className="flex items-center space-x-3">
-              <div className="p-2.5 bg-emerald-50 rounded-lg text-emerald-600">
-                <Server className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">SERVIDOR PRINCIPAL</p>
-                <p className="text-sm font-bold text-slate-800">Backend Linux (Ubuntu)</p>
-                <p className="text-[10px] text-slate-500 font-mono">{import.meta.env.VITE_BACKEND_LINUX_HOST || '192.168.40.94'}:{import.meta.env.VITE_BACKEND_PORT || '8001'}</p>
-              </div>
-            </div>
-            <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${
-              saludServidores.linux === 'ONLINE' ? 'bg-green-50 text-green-700 border border-green-200' :
-              saludServidores.linux === 'OFFLINE' ? 'bg-red-50 text-red-700 border border-red-200 animate-pulse' : 'bg-slate-150 text-slate-500'
-            }`}>
-              {saludServidores.linux}
-            </span>
-          </div>
-
-          {/* Nodo Windows */}
-          <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 flex justify-between items-center group hover:bg-slate-100/50 transition-all">
-            <div className="flex items-center space-x-3">
-              <div className="p-2.5 bg-amber-50 rounded-lg text-amber-600">
-                <Server className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">SERVIDOR RESPALDO</p>
-                <p className="text-sm font-bold text-slate-800">Backend Windows Server</p>
-                <p className="text-[10px] text-slate-500 font-mono">{import.meta.env.VITE_BACKEND_WINDOWS_HOST || '192.168.40.58'}:{import.meta.env.VITE_BACKEND_PORT || '8001'}</p>
-              </div>
-            </div>
-            <span className={`px-2.5 py-1 rounded-full text-[10px] font-extrabold uppercase ${
-              saludServidores.windows === 'ONLINE' ? 'bg-green-50 text-green-700 border border-green-200' :
-              saludServidores.windows === 'OFFLINE' ? 'bg-red-50 text-red-700 border border-red-200 animate-pulse' : 'bg-slate-150 text-slate-500'
-            }`}>
-              {saludServidores.windows}
+              {saludNginx}
             </span>
           </div>
         </div>
 
         {/* Advertencia técnica instructiva */}
         <p className="text-[10px] text-slate-400 text-right font-medium italic">
-          * Nota: Habilitad los CORS en los backends Linux/Windows para permitir la verificación directa desde el navegador.
+          * Nota: Nginx distribuye automáticamente las peticiones de visión artificial y realiza la conmutación por error entre el servidor principal (Linux) y de respaldo (Windows) en la infraestructura privada.
         </p>
       </div>
 
