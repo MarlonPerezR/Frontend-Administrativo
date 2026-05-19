@@ -157,6 +157,21 @@ export const crearFactura = async (factura) => {
   return new Promise(resolve => setTimeout(() => resolve({ data: nuevaFactura }), 300));
 };
 
+export const finalizarSesion = async (sesionId) => {
+  if (usarReal) {
+    const { error } = await supabase
+      .from('sesiones')
+      .update({ estado: 'finalizada' })
+      .eq('id', sesionId);
+
+    if (error) throw error;
+    return { success: true };
+  }
+
+  // Fallback simulado (no hay mock de sesiones, solo se resuelve)
+  return new Promise(resolve => setTimeout(() => resolve({ success: true }), 200));
+};
+
 export const actualizarEstadoFactura = async (id, nuevoEstado) => {
   if (usarReal) {
     try {

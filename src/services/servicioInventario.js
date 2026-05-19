@@ -144,6 +144,41 @@ export const actualizarItemInventario = async (id, item) => {
   return new Promise(resolve => setTimeout(() => resolve({ success: true }), 300));
 };
 
+export const descontarStockFactura = async (detalles) => {
+  if (usarReal) {
+    for (const det of detalles) {
+      const { data: invData, error: readError } = await supabase
+        .from('inventario')
+        .select('stock_actual')
+        .eq('producto_id', det.producto_id)
+        .single();
+
+      if (readError) throw readError;
+
+      const nuevoStock = Math.max(0, (invData?.stock_actual || 0) - det.cantidad);
+
+      const { error: updateError } = await supabase
+        .from('inventario')
+        .update({ stock_actual: nuevoStock, updated_at: new Date().toISOString() })
+        .eq('producto_id', det.producto_id);
+
+      if (updateError) throw updateError;
+    }
+    return { success: true };
+  }
+
+  // Fallback simulado
+  for (const det of detalles) {
+    mockInventario = mockInventario.map(item => {
+      if (item.id === det.producto_id || item.id?.toString() === det.producto_id?.toString()) {
+        return { ...item, stock_actual: Math.max(0, (item.stock_actual || 0) - det.cantidad) };
+      }
+      return item;
+    });
+  }
+  return new Promise(resolve => setTimeout(() => resolve({ success: true }), 200));
+};
+
 export const eliminarItemInventario = async (id) => {
   if (usarReal) {
     await supabase.from('inventario').delete().eq('producto_id', id);

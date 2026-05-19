@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
-import { obtenerFacturas, actualizarEstadoFactura, actualizarFacturaCompletaBD } from '../services/servicioFacturas';
+import { obtenerFacturas, actualizarEstadoFactura, actualizarFacturaCompletaBD, finalizarSesion } from '../services/servicioFacturas';
+import { descontarStockFactura } from '../services/servicioInventario';
 import { 
   Receipt, Search, Calendar, FileText, X, Printer, User, 
   DollarSign, Check, ClipboardList, AlertCircle, 
@@ -24,7 +25,7 @@ const Facturas = () => {
   const [cargandoAccion, setCargandoAccion] = useState(false);
   const [modoEdicion, setModoEdicion] = useState(false);
   const [borradorFactura, setBorradorFactura] = useState(null);
-  const [estadoSeleccionado, setEstadoSeleccionado] = useState('pagada'); // pagada, finalizado, facturado
+  const [estadoSeleccionado, setEstadoSeleccionado] = useState('pagada'); // pagada, cancelada
 
   const cargarDatos = async (autoSeleccionarId = null) => {
     setCargando(true);
@@ -258,21 +259,35 @@ const Facturas = () => {
 
     try {
       const facturaId = facturaSeleccionada.id;
-      // Actualizar estado en Supabase / Mock
+
+      // Si es pagada, descontar stock de inventario antes de cerrar la factura
+      if (estadoSeleccionado === 'pagada') {
+        const detalles = facturaSeleccionada.detalles || [];
+        if (detalles.length > 0) {
+          await descontarStockFactura(detalles);
+        }
+      }
+
       const res = await actualizarEstadoFactura(facturaId, estadoSeleccionado);
-      
       const facturaActualizada = res.data || { ...facturaSeleccionada, estado: estadoSeleccionado };
-      
+
       mostrarAlerta(
-        `Factura ${facturaActualizada.numero_factura} procesada con éxito y marcada como '${estadoSeleccionado}'.`,
+        estadoSeleccionado === 'pagada'
+          ? `Factura ${facturaActualizada.numero_factura} marcada como pagada e inventario descontado.`
+          : `Factura ${facturaActualizada.numero_factura} cancelada. No se descontó inventario.`,
         "success",
-        "Factura Generada"
+        estadoSeleccionado === 'pagada' ? "Factura Pagada" : "Factura Cancelada"
       );
 
-      // Lanzar impresión
-      imprimirFacturaFisica(facturaActualizada);
+      // Finalizar la sesión asociada independientemente del estado de la factura
+      if (facturaSeleccionada.sesion_id) {
+        await finalizarSesion(facturaSeleccionada.sesion_id);
+      }
 
-      // Recargar datos y mantener selección en pestaña Historial
+      if (estadoSeleccionado === 'pagada') {
+        imprimirFacturaFisica(facturaActualizada);
+      }
+
       await cargarDatos(facturaId);
       setTabActiva('historial');
     } catch (error) {
@@ -389,8 +404,8 @@ const Facturas = () => {
                             <td className="p-4 text-center">
                               <span className={`px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide border ${
                                 factura.estado === 'pagada' ? 'bg-emerald-50 text-emerald-700 border-emerald-100' :
-                                factura.estado === 'finalizado' ? 'bg-blue-50 text-blue-700 border-blue-100' :
-                                'bg-purple-50 text-purple-700 border-purple-100'
+                                factura.estado === 'cancelada' ? 'bg-rose-50 text-rose-700 border-rose-100' :
+                                'bg-slate-50 text-slate-600 border-slate-200'
                               }`}>
                                 {factura.estado}
                               </span>
@@ -577,18 +592,19 @@ const Facturas = () => {
                         <CreditCard className="w-3.5 h-3.5 mr-1" />
                         <span>Estado Final de Facturación</span>
                       </label>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         {[
                           { key: 'pagada', label: 'Pagada' },
-                          { key: 'finalizado', label: 'Finalizado' },
-                          { key: 'facturado', label: 'Facturado' }
+                          { key: 'cancelada', label: 'Cancelada' }
                         ].map((item) => (
                           <button
                             key={item.key}
                             onClick={() => setEstadoSeleccionado(item.key)}
                             className={`py-2 px-1 text-center font-bold text-[10px] rounded-lg border transition-all cursor-pointer ${
-                              estadoSeleccionado === item.key 
-                                ? 'bg-blue-600 border-blue-600 text-white shadow-xs' 
+                              estadoSeleccionado === item.key
+                                ? item.key === 'pagada'
+                                  ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                                  : 'bg-rose-600 border-rose-600 text-white shadow-xs'
                                 : 'bg-slate-50 hover:bg-slate-100 border-slate-250 text-slate-600'
                             }`}
                           >
@@ -598,20 +614,29 @@ const Facturas = () => {
                       </div>
                     </div>
 
-                    <button 
+                    <button
                       onClick={procesarFacturacion}
                       disabled={cargandoAccion}
-                      className="w-full bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white p-3.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-2 shadow-xs active:scale-95 cursor-pointer font-sans mt-2"
+                      className={`w-full disabled:bg-slate-300 text-white p-3.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-2 shadow-xs active:scale-95 cursor-pointer font-sans mt-2 ${
+                        estadoSeleccionado === 'pagada'
+                          ? 'bg-emerald-600 hover:bg-emerald-700'
+                          : 'bg-rose-600 hover:bg-rose-700'
+                      }`}
                     >
                       {cargandoAccion ? (
                         <>
                           <div className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
                           <span>Procesando...</span>
                         </>
-                      ) : (
+                      ) : estadoSeleccionado === 'pagada' ? (
                         <>
                           <CheckCircle2 className="w-4 h-4" />
-                          <span>Generar e Imprimir Factura</span>
+                          <span>Confirmar Pago e Imprimir</span>
+                        </>
+                      ) : (
+                        <>
+                          <X className="w-4 h-4" />
+                          <span>Cancelar Factura</span>
                         </>
                       )}
                     </button>
